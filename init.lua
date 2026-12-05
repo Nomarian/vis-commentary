@@ -4,146 +4,162 @@
 
 local vis = _G.vis
 local M = {}
+local E = {}
+local Gsub = string.gsub
 
 local comments_repl = {
-    -- syntax = comment_line  OR  {L?=line, P?=prefix, S?=suffix}
-    -- You MUST have either a prefix or line, else its an error
-    actionscript='//',
-    ada='--',
-    ansi_c={P='/*',S='*/'},
-    antlr='//',
-    apdl='!',
-    apl='#',
-    applescript='--',
-    asciidoc = '//',
-    asp="'",
-    autoit=';',
-    awk='#',
-    b_lang='//',
-    bash='#',
-    batch=':',
-    bibtex='%',
-    boo='#',
-    chuck='//',
-    cmake='#',
-    coffeescript='#',
-    context='%',
-    c={P='/*',S='*/'},
-    cpp='//',
-    crystal='#',
-    csharp='//',
-    css = {P='/*',S='*/'},
-    cuda='//',
-    dart='//',
-    desktop='#',
-    django = {P='{#',S='#}'},
-    dmd='//',
-    dockerfile='#',
-    dot='//',
-    eiffel='--',
-    elixir='#',
-    erlang='%',
-    faust='//',
-    fennel=';;',
-    fish='#',
-    forth=[[\]],
-    fortran='!',
-    fsharp='//',
-    gap='#',
-    gettext='#',
-    gherkin='#',
-    glsl='//',
-    gnuplot='#',
-    go='//',
-    groovy='//',
-    gtkrc='#',
-    hare='//',
-    haskell='--',
-    html = {P='<!--', S='-->'},
-    icon='#',
-    idl='//',
-    inform='!',
-    ini='#',
-    Io='#',
-    java='//',
-    javascript='//',
-    json = {P='/*',S='*/'},
-    jsp='//',
-    latex='%',
-    ledger='#',
-    less='//',
-    lilypond='%',
-    lisp=';',
-    logtalk='%',
-    lua = {L='--', P='--[[', S=']]'},
-    makefile='#',
-    markdown = {P='<!--', S='-->'},
-    matlab='#',
-    moonscript='--',
-    myrddin='//',
-    nemerle='//',
-    nsis='#',
-    objective_c='//',
-    pascal='//',
-    perl='#',
-    php='//',
-    pico8='//',
-    pike='//',
-    pkgbuild='#',
-    prolog='%',
-    props='#',
-    protobuf='//',
-    ps='%',
-    pure='//',
-    python='#',
-    rails='#',
-    rc='#',
-    rebol=';',
-    rest='.. ', -- technically, ..\n, but that would break everything
-    rexx='--',
-    rhtml = {P='<!--', S='-->'},
-    rstats='#',
-    troff=[[.\"]],
-    ruby='#',
-    rust='//',
-    sass='//',
-    scala='//',
-    scheme=';',
-    smalltalk = {P='"', S='"'},
-    sml='(*)',
-    snobol4='#',
-    sql='#',
-    tcl='#',
-    tex='%',
-    toml='#',
-    vala='//',
-    vb="'",
-    vbscript="'",
-    verilog='//',
-    vhdl='--',
-    wsf={P='<!--', S='-->'},
-    xml={P='<!--', S='-->'},
-    yaml='#',
-    zig='//',
-    nim='#',
-    julia='#',
-    rpmspec='#',
-    caml = { P='(*', S='*)' },
+-- syntax = comment_line  OR  {L?=line, P?=prefix, S?=suffix}
+-- You MUST have either a prefix or line, else its an error
+  actionscript  = { L = '//' }
+, ada           = { L = '--' }
+, antlr         = { L = '//' }
+, apdl          = { L = '!' }
+, apl           = { L = '#' }
+, applescript   = { L = '--' }
+, asciidoc      = { L = '//' }
+, asp           = { L = "'" }
+, autoit        = { L = ';' }
+, awk           = { L = '#' }
+, b_lang        = { L = '//' }
+, bash          = { L = '#' }
+, batch         = { L = ':' }
+, bibtex        = { L = '%' }
+, boo           = { L = '#' }
+, chuck         = { L = '//' }
+, cmake         = { L = '#' }
+, coffeescript  = { L = '#' }
+, context       = { L = '%' }
+, cpp           = { L = '//' }
+, crystal       = { L = '#' }
+, csharp        = { L = '//' }
+, cuda          = { L = '//' }
+, dart          = { L = '//' }
+, desktop       = { L = '#' }
+, dmd           = { L = '//' }
+, dockerfile    = { L = '#' }
+, dot           = { L = '//' }
+, eiffel        = { L = '--' }
+, elixir        = { L = '#' }
+, erlang        = { L = '%' }
+, faust         = { L = '//' }
+, fennel        = { L = ';;' }
+, fish          = { L = '#' }
+, forth         = { L = [[\]] }
+, fortran       = { L = '!' }
+, fsharp        = { L = '//' }
+, gap           = { L = '#' }
+, gettext       = { L = '#' }
+, gherkin       = { L = '#' }
+, glsl          = { L = '//' }
+, gnuplot       = { L = '#' }
+, go            = { L = '//' }
+, groovy        = { L = '//' }
+, gtkrc         = { L = '#' }
+, hare          = { L = '//' }
+, haskell       = { L = '--' }
+, icon          = { L = '#' }
+, idl           = { L = '//' }
+, inform        = { L = '!' }
+, ini           = { L = '#' }
+, Io            = { L = '#' }
+, java          = { L = '//' }
+, javascript    = { L = '//' }
+, jsp           = { L = '//' }
+, latex         = { L = '%' }
+, ledger        = { L = '#' }
+, less          = { L = '//' }
+, lilypond      = { L = '%' }
+, lisp          = { L = ';' }
+, logtalk       = { L = '%' }
+, makefile      = { L = '#' }
+, matlab        = { L = '#' }
+, moonscript    = { L = '--' }
+, myrddin       = { L = '//' }
+, nemerle       = { L = '//' }
+, nsis          = { L = '#' }
+, objective_c   = { L = '//' }
+, pascal        = { L = '//' }
+, perl          = { L = '#' }
+, php           = { L = '//' }
+, pico8         = { L = '//' }
+, pike          = { L = '//' }
+, pkgbuild      = { L = '#' }
+, prolog        = { L = '%' }
+, props         = { L = '#' }
+, protobuf      = { L = '//' }
+, ps            = { L = '%' }
+, pure          = { L = '//' }
+, python        = { L = '#' }
+, rails         = { L = '#' }
+, rc            = { L = '#' }
+, rebol         = { L = ';' }
+, rexx          = { L = '--' }
+, rstats        = { L = '#' }
+, troff         = { L = [[.\"]] }
+, ruby          = { L = '#' }
+, rust          = { L = '//' }
+, sass          = { L = '//' }
+, scala         = { L = '//' }
+, scheme        = { L = ';' }
+, sml           = { L = '(*)' }
+, snobol4       = { L = '#' }
+, sql           = { L = '#' }
+, tcl           = { L = '#' }
+, tex           = { L = '%' }
+, toml          = { L = '#' }
+, vala          = { L = '//' }
+, vb            = { L = "'" }
+, vbscript      = { L = "'" }
+, verilog       = { L = '//' }
+, vhdl          = { L = '--' }
+, yaml          = { L = '#' }
+, zig           = { L = '//' }
+, nim           = { L = '#' }
+, julia         = { L = '#' }
+, rpmspec       = { L = '#' }
+
+, rest          = { L='.. ' } -- TODO: L="..\n", but it would break indentation
+
+, caml          = { P='(*', S='*)' }
+, smalltalk     = { P='"', S='"'}
+, django        = { P='{#',S='#}'}
+, lua           = { L='--', P='--[[', S=']]'}
 }
-for k,v in pairs(comments_repl) do
-    if type(v)=="string" then
-        comments_repl[k] = {L=v} -- TODO: kinda wasteful doing this
-    end
+do local T = comments_repl
+    local C = { P='/*',S='*/'}
+        T.json      = C
+        T.css       = C
+        T.ansi_c    = C
+        T.c         = C
+    C = { P='<!--', S='-->'}
+        T.wsf       = C
+        T.xml       = C
+        T.html      = C
+        T.rhtml     = C
+        T.markdown  = C
 end
 M.comments_repl = comments_repl
+
+setmetatable(comments_repl, {
+    __index = function (T, syntax)
+      -- vis.lexers contains a commenting string that can be used, try that first
+      if not (syntax and (vis.lexers or E).property)
+      then return nil end
+      local c = syntax and vis.lexers.property['scintillua.comment.' .. syntax]
+      if not c then return nil end
+      local P, S = c:match'^([^|]+)|(.+)'
+      local R = P and {P=P,S=S} or {L=c}
+      rawset(T, syntax, R)
+      return R
+    end
+})
+
 
 -- escape all magic characters with a '%'
 local function esc(str)
     if not str then return "" end
-    return (str:gsub('[[.+*?$^()%%%]-]', '%%%0'))
+    return (Gsub(str, '[[.+*?$^()%%%]-]', '%%%0'))
 end
-
-local Gsub = string.gsub
 
 local function comment_line(lines, lnum, prefix, suffix)
     if suffix ~= "" then suffix = " " .. suffix end
@@ -199,8 +215,13 @@ for k,v in pairs( vis.modes ) do
     modes[k], modes[v] = v, k
 end
 
--- I don't like this name, because it comment a section not a block
-local function BlocksOperator(file, range, pos)
+
+-- I don't like this name, because it comments a section not a block
+local function BlocksOperator -- pos: natural
+(   file -- FILE
+,   range -- RANGE
+,   pos -- cardinal
+)
     local comment = comments_repl[vis.win.syntax]
     if not comment then return pos end
     local prefix, suffix = comment.P or comment.L, comment.S
@@ -251,14 +272,14 @@ local function BlocksOperator(file, range, pos)
 end
 
 local function CommentCurrentLine()
-    local win = vis.win
-    local lines = win.file.lines
+    local win = vis.win if not win then return end
     local comment = comments_repl[win.syntax]
     if not comment then return end
     local prefix, suffix = comment.L or comment.P, comment.S if comment.L then
         suffix = nil
     end
 
+    local lines = win.file.lines
     for sel in win:selections_iterator() do
         local lnum = sel.line
         local column = sel.col
