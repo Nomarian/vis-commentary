@@ -4,9 +4,11 @@
 
 local vis = _G.vis
 local M = {}
-local E = {}
+local E = {} -- the empty table
 local Gsub = string.gsub
+local lexers = vis.lexers
 
+local html_repl = { P='<!--', S='-->'}
 local comments_repl = {
 -- syntax = comment_line  OR  {L?=line, P?=prefix, S?=suffix}
 -- You MUST have either a prefix or line, else its an error
@@ -124,36 +126,32 @@ local comments_repl = {
 , smalltalk     = { P='"', S='"'}
 , django        = { P='{#',S='#}'}
 , lua           = { L='--', P='--[[', S=']]'}
-}
-do local T = comments_repl
-    local C = { P='/*',S='*/'}
-        T.json      = C
-        T.css       = C
-        T.ansi_c    = C
-        T.c         = C
-    C = { P='<!--', S='-->'}
-        T.wsf       = C
-        T.xml       = C
-        T.html      = C
-        T.rhtml     = C
-        T.markdown  = C
-end
-M.comments_repl = comments_repl
 
-setmetatable(comments_repl, {
+, json          = { P='/*', S='*/'}
+, css           = { P='/*', S='*/'}
+, ansi_c        = { P='/*', S='*/'}
+
+, c             = { L="//", P='/*', S='*/'}
+
+, wsf           = html_repl
+, xml           = html_repl
+, html          = html_repl
+, rhtml         = html_repl
+, markdown      = html_repl
+}
+M.comments_repl = package.loaded.lexer==nil and comments_repl
+  or setmetatable(comments_repl, {
     __index = function (T, syntax)
-      -- vis.lexers contains a commenting string that can be used, try that first
-      if not (syntax and (vis.lexers or E).property)
-      then return nil end
-      local c = syntax and vis.lexers.property['scintillua.comment.' .. syntax]
+      -- lexers/ contains a commenting string that can be used
+      -- WARNING: although syntax is used, this should be win.lexer._name, not syntax
+      local c = syntax and (lexers.property or E)['scintillua.comment.' .. syntax]
       if not c then return nil end
       local P, S = c:match'^([^|]+)|(.+)'
       local R = P and {P=P,S=S} or {L=c}
       rawset(T, syntax, R)
       return R
     end
-})
-
+  })
 
 -- escape all magic characters with a '%'
 local function esc(str)
@@ -209,15 +207,9 @@ local function block_comment(lines, line_start, line_end, prefix, suffix)
     return modify_line == comment_line
 end
 
--- TODO: modes should be in vis-std.lua
-local modes = {}
-for k,v in pairs( vis.modes ) do
-    modes[k], modes[v] = v, k
-end
+local VISUAL_LINE = vis.modes.VISUAL_LINE
 
-
--- I don't like this name, because it comments a section not a block
-local function BlocksOperator -- pos: natural
+local function CommentSection -- pos: natural
 (   file -- FILE
 ,   range -- RANGE
 ,   pos -- cardinal
@@ -227,7 +219,7 @@ local function BlocksOperator -- pos: natural
     local prefix, suffix = comment.P or comment.L, comment.S
     local cursor = range.start
 
-    if modes[vis.mode]=="VISUAL_LINE" or suffix==nil then
+    if vis.mode==VISUAL_LINE or suffix==nil then
         -- match range position to its line[] position
         -- block_comment only comments lines, not ranges.
         local iter = {file:lines_iterator()}
@@ -298,7 +290,7 @@ function M.MapBlocks(
     key -- string|nil --
 )
     key = key or 'gc'
-    vis:operator_new(key, BlocksOperator, "Toggle comment on selected lines")
+    vis:operator_new(key, CommentSection, "Toggle comment on selected lines")
 end
 
 function M.MapLine(
